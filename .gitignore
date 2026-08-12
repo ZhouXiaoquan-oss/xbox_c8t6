@@ -1,0 +1,30 @@
+# ===== 编译产物 =====
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.map
+*.lnp
+*.dep
+*.lst
+*.sct
+*.build_log.htm
+
+# ===== 构建输出目录 =====
+MDK-ARM/build/
+MDK-ARM/test/
+
+# ===== Keil 个人配置 / 缓存 =====
+*.uvguix*
+MDK-ARM/DebugConfig/
+MDK-ARM/.cmsis/
+
+# ===== IDE 个人配置 =====
+.vscode/
+.settings/
+.eide/log
+.eide/env.ini
+
+# ===== ST 官方库（CubeMX 可重新生成） =====
+Drivers/
