@@ -18,12 +18,13 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "usart.h"
 #include "usb_device.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "usbd_customhid.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -44,7 +45,25 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+extern USBD_HandleTypeDef hUsbDeviceFS;
 
+/* 这些必须在函数外面声明（全局变量） */
+uint8_t xinput_report[20] = {
+    0x00, 0x14,
+    0x00, 0x00,
+    0x00, 0x00,
+    0x00, 0x80, 0x00, 0x80,
+    0x00, 0x80, 0x00, 0x80,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+uint8_t btn_counter[2] = {0, 0};
+uint8_t btn_state[2] = {0, 0};
+
+#define BTN_A_PIN   GPIO_PIN_0
+#define BTN_A_PORT  GPIOB
+#define BTN_B_PIN   GPIO_PIN_1
+#define BTN_B_PORT  GPIOB
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -55,7 +74,43 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+/* ===== 按键扫描（带去抖）===== */
+void scan_buttons(void)
+{
+    // A 键
+    if (HAL_GPIO_ReadPin(BTN_A_PORT, BTN_A_PIN) == GPIO_PIN_RESET)
+    {
+        if (btn_counter[0] < 3) btn_counter[0]++;   // 按下，计数+1（饱和防溢出）
+    }
+    else
+    {
+        btn_counter[0] = 0;                         // 松开，清零
+    }
+    btn_state[0] = (btn_counter[0] >= 3) ? 1 : 0;  // 连续3帧=12ms才算按下
 
+    // B 键
+    if (HAL_GPIO_ReadPin(BTN_B_PORT, BTN_B_PIN) == GPIO_PIN_RESET)
+    {
+        if (btn_counter[1] < 3) btn_counter[1]++;
+    }
+    else
+    {
+        btn_counter[1] = 0;
+    }
+    btn_state[1] = (btn_counter[1] >= 3) ? 1 : 0;
+}
+
+/* ===== 组装报告 ===== */
+void update_report(void)
+{
+    uint16_t buttons = 0;
+
+    if (btn_state[0]) buttons |= (1 << 12);  // A = bit 12
+    if (btn_state[1]) buttons |= (1 << 13);  // B = bit 13
+
+    xinput_report[2] = buttons & 0xFF;         // 低字节
+    xinput_report[3] = (buttons >> 8) & 0xFF;  // 高字节
+}
 /* USER CODE END 0 */
 
 /**
@@ -88,16 +143,27 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USB_DEVICE_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  HAL_PCD_DevDisconnect((PCD_HandleTypeDef*)hUsbDeviceFS.pData);
+  HAL_Delay(300);
+  HAL_PCD_DevConnect((PCD_HandleTypeDef*)hUsbDeviceFS.pData);
+  //强制断开重连
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-		HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);  // 翻转 PC13 LED
-    HAL_Delay(500);                           // 延时 500ms
+    scan_buttons();
+    update_report();
+
+    if (hUsbDeviceFS.dev_state == USBD_STATE_CONFIGURED)
+    {
+        USBD_CUSTOM_HID_SendReport(&hUsbDeviceFS, xinput_report, 20);
+    }
+
+    HAL_Delay(4);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

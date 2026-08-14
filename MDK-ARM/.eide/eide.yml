@@ -22,6 +22,7 @@ virtualFolder:
               files:
                 - path: ../Core/Src/main.c
                 - path: ../Core/Src/gpio.c
+                - path: ../Core/Src/usart.c
                 - path: ../Core/Src/stm32f1xx_it.c
                 - path: ../Core/Src/stm32f1xx_hal_msp.c
               folders: []
@@ -57,6 +58,7 @@ virtualFolder:
             - path: ../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash.c
             - path: ../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash_ex.c
             - path: ../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_exti.c
+            - path: ../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_uart.c
           folders: []
         - name: CMSIS
           files:
@@ -72,6 +74,11 @@ virtualFolder:
             - path: ../Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ioreq.c
             - path: ../Middlewares/ST/STM32_USB_Device_Library/Class/CustomHID/Src/usbd_customhid.c
           folders: []
+    - name: Hardware
+      files:
+        - path: ../Hardware/Serial.c
+        - path: ../Hardware/Serial.h
+      folders: []
     - name: ::CMSIS
       files: []
       folders: []
@@ -95,6 +102,7 @@ targets:
         - ../Middlewares/ST/STM32_USB_Device_Library/Class/CustomHID/Inc
         - ../Drivers/CMSIS/Device/ST/STM32F1xx/Include
         - ../Drivers/CMSIS/Include
+        - ../Hardware
         - .cmsis/include
         - RTE/_test
       libList: []
@@ -215,4 +223,14 @@ targets:
         otherCmds: ""
         proType: 1
         speed: 8000
-    uploader: JLink
+      STLink:
+        address: "0x8000000"
+        bin: ""
+        elFile: None
+        optionBytes: .eide/test.st.option.bytes.ini
+        otherCmds: ""
+        proType: SWD
+        resetMode: default
+        runAfterProgram: true
+        speed: 4000
+    uploader: STLink
